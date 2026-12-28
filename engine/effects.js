@@ -29,14 +29,17 @@ const PALETTES = {
   red_panda:     { sparks: ["#ff8a5c", "#ffffff", "#b4ec5a", "#ffcf9c"], rays: ["#ffe6d8", "#e8552a"] },
   bee:           { sparks: ["#ffd23d", "#ffffff", "#ff9d1c", "#fff0a8"], rays: ["#fff6cc", "#ffb400"] },
   duckling:      { sparks: ["#ffe45e", "#ffffff", "#8fdcea", "#ffb14d"], rays: ["#fffbd6", "#ffd21f"] },
+  ruby: { sparks: ["#ff2443","#ff6995","#ffbecf"], rays: ["#ff96ac","#ff193c"] },
+  galaxy: { sparks: ["#ffffff","#ffffff","#ffffff","#ff72dc","#bfeaff","#b498ff"], rays: ["#ff79df","#8548ff"] },
   gold:          { sparks: ["#ffd45e", "#ffb22e", "#fff1b8", "#ffffff", "#ffc94d"], rays: ["#fff4c2", "#ffab1a"] }
 };
 const CONFETTI = ["#ff5f7e", "#ffd24d", "#5fd4ff", "#8cff7a", "#c58cff", "#ffffff"];
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 function theme(spriteId) {
   const id = String(spriteId || ""), gold = id.endsWith("-gold");
-  const p = gold ? PALETTES.gold : PALETTES[id] || PALETTES.default;
-  return { gold, sparks: p.sparks.map(rgb), rays: p.rays.map(rgb), ring: rgb(p.rays[0]), amount: (gold ? 1.5 : 1) * (reduced ? .3 : 1) };
+  const rarity = gold ? "gold" : id.endsWith("-fortune") ? "ruby" : id.endsWith("-galaxy") ? "galaxy" : "common";
+  const p = rarity !== "common" ? PALETTES[rarity] : PALETTES[id] || PALETTES.default;
+  return { gold, rarity, sparks: p.sparks.map(rgb), rays: p.rays.map(rgb), ring: rgb(p.rays[0]), amount: (gold ? 1.5 : rarity === "galaxy" ? 1.95 : rarity === "ruby" ? 1.25 : 1) * (reduced ? .3 : 1) };
 }
 
 // ---------- Two canvases: behind the sprite (rays, chest) and in front (bursts) ----------
@@ -408,7 +411,21 @@ window.chestFx = {
     });
   },
   // The gem settles on its colour. Gold gets a proper moment.
-  verdict(gold) {
+  verdict(kind) {
+    const gold = kind === true || kind === "gold";
+    if (kind === "ruby" || kind === "galaxy") {
+      const cosmic = kind === "galaxy", g = point(0,0,0,chest.gem), palette = PALETTES[kind];
+      const c = rgb(cosmic ? "#ff4fd8" : "#ff2f4f"), size = cosmic ? 870 : 490;
+      flash(g.x,g.y,size,c,cosmic ? .65 : .4,cosmic ? 1.4 : 1);
+      ring(g.x,g.y,size,size,c,{dur:cosmic ? .78 : .46});
+      spray(g.x,g.y,(cosmic ? 160 : 48)*amt,palette.sparks.map(rgb),{spread:1,min:120,max:cosmic ? 690 : 430,grav:160,life:[.5,1.2],star:cosmic ? .85 : .45});
+      if (cosmic) {
+        ring(g.x,g.y,1050,1050,rgb("#bfeaff"),{dur:.9,delay:.12,a:.75});
+        Object.assign(raysState,{x:g.x,y:g.y-90,size:300,to:910,goal:.7});
+        rays.tint(...palette.rays.map(rgb));
+      }
+      return;
+    }
     const g = point(0, 0, 0, chest.gem), c = gold ? [1, .74, .2] : [.36, .7, 1];
     flash(g.x, g.y, gold ? 620 : 330, c, gold ? .6 : .35, gold ? 1.3 : .8);
     ring(g.x, g.y, gold ? 760 : 380, gold ? 760 : 380, c, { dur: gold ? .7 : .4 });
@@ -418,7 +435,7 @@ window.chestFx = {
   },
   open(th) {
     const m = mouthAt(), c = lightRgb();
-    beam.tint([1, 1, 1], c); beamGoal = th.gold ? 1.25 : 1;
+    beam.tint([1, 1, 1], c); beamGoal = th.rarity === "galaxy" ? 1.4 : th.gold ? 1.25 : 1;
     flash(m.x, m.y + 30, 760, c, .4, 1.2);
     ring(m.x, m.y, 620, 380, c, { dur: .5 });
     spray(m.x, m.y, 130 * th.amount, [c, c, [1, 1, 1]], { spread: .4, min: 280, max: 860, life: [.6, 1.3] });
@@ -427,11 +444,12 @@ window.chestFx = {
   },
   reveal(th, x, y, isNew) {
     const up = Y(y);
-    beamGoal = th.gold ? .5 : .32;
+    beamGoal = th.rarity === "galaxy" ? .6 : th.gold ? .5 : .32;
     flash(x, up, 1050, th.ring, .42, 1.5);
     ring(x, up, 760, 760, th.ring, { dur: .55 }); ring(x, up, 1000, 1000, th.rays[1], { dur: .75, delay: .07, a: .8 });
-    rays.tint(...th.rays); Object.assign(raysState, { x, y: up, size: 260, to: th.gold ? 1060 : 940, goal: th.gold ? 1.2 : 1 });
+    rays.tint(...th.rays); Object.assign(raysState, { x, y: up, size: 260, to: th.rarity === "galaxy" ? 1250 : th.gold ? 1060 : th.rarity === "ruby" ? 1000 : 940, goal: th.gold ? 1.2 : 1 });
     spray(x, up, 110 * th.amount, th.sparks, { spread: 1, min: 260, max: 780, grav: 340, life: [.6, 1.4], star: .3 });
+    if (th.rarity === "galaxy") spray(x, up, 58 * th.amount, [[1,1,1],rgb("#bfeaff")], {spread:1,min:100,max:640,grav:140,life:[.7,1.55],star:1});
     if (isNew) cannons(x, up, th.amount);
     if (th.gold) throwCoins({ x, y: up - 120 }, 20);
     emit(12, 26 * th.amount, () => motes.spawn({ x: x + rand(-230, 230), y: up + rand(-190, 90), vx: rand(-12, 12), vy: rand(25, 70), grav: -10, max: rand(1.4, 2.4), size: rand(6, 14) * (Math.random() < .35 ? 1.7 : 1), shape: Math.random() < .45 ? 1 : 0, tw: rand(5, 11), color: pick(th.sparks), shrink: .1 }));
