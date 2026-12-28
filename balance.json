@@ -1,0 +1,27 @@
+{
+  "_help": "Edit a number, commit, and push. Everyone's widget picks it up the next time their overlay loads (allow about 10 minutes). Numbers outside the range are ignored. If a buyer has changed a setting in their own panel, theirs wins.",
+  "version": 1,
+
+  "rubyChance": 20,
+  "goldChance": 10,
+  "galaxyChance": 5,
+  "_chances": "Percent, 0 to 100 each. Common gets whatever is left.",
+
+  "minutesBetweenChests": 30,
+  "_minutesBetweenChests": "0 to 1440. The wait for !chest, per viewer.",
+  "bitsPerChest": 100,
+  "_bitsPerChest": "1 to 100000.",
+  "tipPerChest": 5,
+  "_tipPerChest": "0.5 to 1000.",
+  "mostChestsAtOnce": 5,
+  "_mostChestsAtOnce": "1 to 20. The most chests one gift, cheer or tip can open. Buyers can't change this one.",
+
+  "goldTeaseChance": 20,
+  "_goldTeaseChance": "Percent of commons that flash gold first, 0 to 100. Buyers can only turn it on or off.",
+  "extraSecondsOnScreen": 0,
+  "_extraSecondsOnScreen": "0 to 5. Keeps each animal on screen for longer. Buyers can't change this one.",
+  "speed": 1,
+  "_speed": "0.7 to 1.6.",
+  "volume": 35,
+  "_volume": "0 to 100."
+}
